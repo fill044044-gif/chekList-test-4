@@ -1,0 +1,1111 @@
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>С пылу с жару — интерактивный чек-лист ввода новой продукции</title>
+  <style>
+    :root {
+      --bg: #fffaf5;
+      --surface: rgba(255,255,255,0.88);
+      --surface-strong: #ffffff;
+      --text: #2d1f1a;
+      --muted: #7a645a;
+      --border: rgba(141, 94, 76, 0.14);
+      --shadow: 0 18px 45px rgba(77, 42, 26, 0.12);
+      --accent: #e76f51;
+      --accent-2: #f4a261;
+      --accent-3: #f6bd60;
+      --success: #2a9d8f;
+      --warning: #f4a261;
+      --danger: #e63946;
+      --info: #577590;
+      --radius: 22px;
+      --radius-sm: 14px;
+      --transition: 240ms ease;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(244,162,97,0.22), transparent 30%),
+        radial-gradient(circle at right, rgba(231,111,81,0.15), transparent 30%),
+        linear-gradient(180deg, #fffdf9 0%, var(--bg) 100%);
+      min-height: 100vh;
+    }
+
+    .app {
+      width: min(1280px, calc(100% - 32px));
+      margin: 28px auto 48px;
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 24px;
+    }
+
+    .panel, .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 20px;
+      align-self: start;
+      padding: 18px;
+    }
+
+    .brand {
+      padding: 18px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(231,111,81,0.12), rgba(244,162,97,0.2), rgba(246,189,96,0.18));
+      border: 1px solid rgba(231,111,81,0.16);
+      margin-bottom: 18px;
+    }
+
+    .brand small {
+      display: inline-flex;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.72);
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .gradient-title {
+      margin: 14px 0 10px;
+      font-size: clamp(1.6rem, 2.4vw, 2.3rem);
+      line-height: 1.05;
+      font-weight: 900;
+      background: linear-gradient(135deg, #d4573f, #f28d35, #d97d00);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 0.96rem;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 18px 0 16px;
+    }
+
+    .stat {
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.82);
+      border: 1px solid var(--border);
+      transition: transform var(--transition), box-shadow var(--transition);
+    }
+
+    .stat:hover { transform: translateY(-2px); }
+    .stat strong { display: block; font-size: 1.2rem; margin-bottom: 4px; }
+    .stat span { color: var(--muted); font-size: 0.86rem; }
+
+    .progress-shell {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.74);
+      border: 1px solid var(--border);
+    }
+
+    .progress-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .progress-bar {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(231,111,81,0.1);
+      overflow: hidden;
+    }
+
+    .progress-bar > span {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3));
+      border-radius: inherit;
+      transition: width 380ms ease;
+    }
+
+    .step-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .step-chip {
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 13px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.72);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform var(--transition), border-color var(--transition), background var(--transition), box-shadow var(--transition);
+    }
+
+    .step-chip:hover {
+      transform: translateX(2px);
+      border-color: rgba(231,111,81,0.22);
+      box-shadow: 0 10px 22px rgba(77, 42, 26, 0.08);
+    }
+
+    .step-chip.active {
+      background: linear-gradient(135deg, rgba(231,111,81,0.14), rgba(244,162,97,0.16));
+      border-color: rgba(231,111,81,0.28);
+    }
+
+    .step-chip.done .num { background: var(--success); color: white; }
+    .step-chip.locked { opacity: 0.55; cursor: not-allowed; }
+
+    .num {
+      width: 34px; height: 34px; border-radius: 12px;
+      display: grid; place-items: center;
+      font-weight: 800;
+      background: rgba(231,111,81,0.1);
+      color: var(--accent);
+      transition: all var(--transition);
+    }
+
+    .chip-title { font-weight: 700; font-size: 0.94rem; }
+    .chip-desc { color: var(--muted); font-size: 0.8rem; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge.neutral { background: rgba(87,117,144,0.1); color: var(--info); }
+    .badge.success { background: rgba(42,157,143,0.13); color: var(--success); }
+    .badge.warning { background: rgba(244,162,97,0.16); color: #a45c00; }
+    .badge.danger { background: rgba(230,57,70,0.1); color: var(--danger); }
+
+    .main {
+      display: grid;
+      gap: 18px;
+    }
+
+    .hero {
+      padding: 24px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -60px -60px auto;
+      width: 200px;
+      height: 200px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(244,162,97,0.24), transparent 65%);
+      pointer-events: none;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button, .ghost-btn, .primary-btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      transition: transform var(--transition), box-shadow var(--transition), opacity var(--transition), background var(--transition);
+    }
+
+    button:hover, .ghost-btn:hover, .primary-btn:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .primary-btn {
+      color: white;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 14px 28px rgba(231,111,81,0.25);
+    }
+
+    .ghost-btn {
+      background: rgba(255,255,255,0.84);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .overview-card {
+      padding: 16px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.94), rgba(255,250,245,0.9));
+      transform: translateY(8px);
+      opacity: 0;
+      animation: fadeUp 520ms ease forwards;
+    }
+
+    .overview-card:nth-child(2) { animation-delay: 60ms; }
+    .overview-card:nth-child(3) { animation-delay: 120ms; }
+    .overview-card:nth-child(4) { animation-delay: 180ms; }
+
+    .overview-card strong { display: block; margin-top: 10px; font-size: 1.02rem; }
+    .overview-card p { margin: 6px 0 0; color: var(--muted); font-size: 0.88rem; line-height: 1.45; }
+
+    .workflow {
+      padding: 22px;
+    }
+
+    .step-panel {
+      display: none;
+      animation: fadeUp 260ms ease;
+    }
+
+    .step-panel.active { display: block; }
+
+    .panel-head {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .panel-head h2 {
+      margin: 0 0 6px;
+      font-size: clamp(1.24rem, 1.5vw, 1.6rem);
+    }
+
+    .panel-head p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 780px;
+    }
+
+    .status-pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      background: rgba(255,255,255,0.88);
+      border: 1px solid var(--border);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .field-card {
+      padding: 16px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+      transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+    }
+
+    .field-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(77, 42, 26, 0.08);
+      border-color: rgba(231,111,81,0.18);
+    }
+
+    .field-card.full { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .hint {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid rgba(141, 94, 76, 0.2);
+      background: #fffdfa;
+      color: var(--text);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font: inherit;
+      transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: rgba(231,111,81,0.5);
+      box-shadow: 0 0 0 4px rgba(231,111,81,0.12);
+      background: white;
+    }
+
+    .ingredient-list, .task-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .ingredient-item {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #fff;
+    }
+
+    .ingredient-item button {
+      background: rgba(230,57,70,0.09);
+      color: var(--danger);
+      padding: 8px 12px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+
+    .actions .right {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      display: grid;
+      gap: 10px;
+      z-index: 30;
+    }
+
+    .toast {
+      min-width: 250px;
+      max-width: 360px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.95);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      animation: slideIn 260ms ease;
+      font-size: 0.92rem;
+    }
+
+    .toast.success { border-left: 4px solid var(--success); }
+    .toast.warning { border-left: 4px solid var(--warning); }
+    .toast.danger { border-left: 4px solid var(--danger); }
+
+    .checkbox-row {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: #fffdfa;
+      border: 1px solid rgba(141, 94, 76, 0.18);
+      transition: all 0.2s;
+    }
+    .checkbox-item.checked {
+      background: linear-gradient(135deg, rgba(231,111,81,0.12), rgba(244,162,97,0.18));
+      border-color: rgba(231,111,81,0.32);
+      color: #a94d0a;
+    }
+    .checkbox-item input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      cursor: pointer;
+    }
+    .checkbox-item span {
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .signature-block {
+      margin-top: 16px;
+      padding: 16px;
+      background: rgba(255,250,245,0.8);
+      border-radius: 18px;
+      border: 1px solid var(--border);
+    }
+    .signature-block h4 {
+      margin: 0 0 12px 0;
+      font-size: 1rem;
+    }
+    .signature-row {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .signature-row label {
+      margin: 0;
+      font-weight: 600;
+    }
+
+    .report-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .report-btn {
+      flex: 1;
+      text-align: center;
+      background: linear-gradient(135deg, var(--info), #3a6b8c);
+      color: white;
+    }
+    .email-btn {
+      background: linear-gradient(135deg, var(--success), #1f7a6e);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 720px) {
+      .app { width: min(100% - 20px, 100%); margin: 12px auto 24px; gap: 16px; }
+      .hero, .workflow, .sidebar { padding: 16px; }
+      .grid, .overview-grid { grid-template-columns: 1fr; }
+      .ingredient-item { grid-template-columns: 1fr; }
+      .hero-top, .panel-head, .actions { flex-direction: column; align-items: stretch; }
+      .hero-actions, .actions .right { width: 100%; }
+      .primary-btn, .ghost-btn, button { width: 100%; }
+      .step-chip { grid-template-columns: 34px 1fr; }
+      .step-chip .badge { grid-column: 2; justify-self: start; }
+      .checkbox-row { flex-direction: column; gap: 8px; }
+      .signature-row { grid-template-columns: 1fr; gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar panel">
+    <div class="brand">
+      <small>Внутренний стандарт</small>
+      <h1 class="gradient-title">С пылу с жару</h1>
+      <p class="lead">Интерактивный чек-лист для технолога: от идеи новой позиции до подтверждения запуска и контроля качества.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><strong id="completedCount">0/9</strong><span>этапов завершено</span></div>
+      <div class="stat"><strong id="readinessText">0%</strong><span>общая готовность</span></div>
+    </div>
+    <div class="progress-shell">
+      <div class="progress-head"><span>Прогресс запуска</span><strong id="progressPercent">0%</strong></div>
+      <div class="progress-bar"><span id="progressFill"></span></div>
+    </div>
+    <div class="step-list" id="stepList"></div>
+  </aside>
+
+  <main class="main">
+    <section class="hero card">
+      <div class="hero-top">
+        <div>
+          <div class="badge neutral">Пошаговый сценарий • интерактивный workflow</div>
+          <h2 class="gradient-title" style="margin-top:14px;">Запуск новой продукции без потери контроля</h2>
+          <p class="lead">Система помогает технологу пройти все этапы: рецептура, тестирование, себестоимость, документация, производственная готовность, внедрение и финальный допуск к запуску</p>
+        </div>
+        <div class="hero-actions">
+          <button class="ghost-btn" id="exportBtn">📎 Экспорт данных</button>
+          <button class="ghost-btn" id="resetBtn">⟳ Сбросить всё</button>
+        </div>
+      </div>
+      <div class="overview-grid" id="overviewGrid"></div>
+    </section>
+
+    <div class="workflow card" id="workflowContainer"></div>
+  </main>
+</div>
+<div class="toast-wrap" id="toastContainer"></div>
+
+<script>
+  (function(){
+    // ---------- КОНФИГУРАЦИЯ ЭТАПОВ ----------
+    const stepsData = [
+      { id:0, title:"1. Базовые параметры", desc:"Название, категория, вес, срок годности", unlocked:true, completed:false, data:{ productName:"", category:"выпечка", weight:"", shelfLife:"" } },
+      { id:1, title:"2. Рецептура", desc:"Ингредиенты и их количество", unlocked:false, completed:false, data:{ ingredients:[] } },
+      { id:2, title:"3. Технологические параметры", desc:"Температура, время, влажность", unlocked:false, completed:false, data:{ temp:"", time:"", humidity:"" } },
+      { id:3, title:"4. Органолептика", desc:"Оценка вкус/цвет/запах/текстура", unlocked:false, completed:false, data:{ taste:false, color:false, smell:false, texture:false } },
+      { id:4, title:"5. Себестоимость", desc:"Сырьевая себестоимость, цена, маржинальность", unlocked:false, completed:false, data:{ cost:"", price:"", margin:"" } },
+      { id:5, title:"6. Документация", desc:"ТУ/СТО, этикетка, техкарта", unlocked:false, completed:false, data:{ tu:false, label:false, techCard:false } },
+      { id:6, title:"7. Производственная готовность", desc:"Оборудование, обучение, сырьё", unlocked:false, completed:false, data:{ equipment:false, training:false, rawMaterial:false } },
+      { id:7, title:"8. Пилотная партия", desc:"Дата, объём, результат, подтверждение", unlocked:false, completed:false, data:{ date:"", quantity:"", result:"", qualityConfirm:false } },
+      { id:8, title:"9. Финальный допуск", desc:"Подтверждение запуска и отчётность", unlocked:false, completed:false, data:{ approved:false, launchDate:"", comments:"", techName:"", testGroup1:"", testGroup2:"", testGroup3:"", managerName:"" } }
+    ];
+
+    let appState = { steps: JSON.parse(JSON.stringify(stepsData)), currentStep: 0 };
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      toast.className = `toast ${type}`;
+      toast.innerText = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 2800);
+    }
+
+    function saveToLocalStorage() {
+      localStorage.setItem("hotFreshChecklist", JSON.stringify({ steps: appState.steps, currentStep: appState.currentStep }));
+    }
+
+    function loadFromLocalStorage() {
+      const saved = localStorage.getItem("hotFreshChecklist");
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          appState.steps = parsed.steps;
+          appState.currentStep = parsed.currentStep;
+          updateUnlockedStatus();
+        } catch(e) {}
+      }
+    }
+
+    function updateUnlockedStatus() {
+      for (let i = 0; i < appState.steps.length; i++) {
+        appState.steps[i].unlocked = (i === 0) || (appState.steps[i-1]?.completed === true);
+      }
+    }
+
+    function resetCompletionFromStep(stepIdx) {
+      let changed = false;
+      for (let i = stepIdx; i < appState.steps.length; i++) {
+        if (appState.steps[i].completed) changed = true;
+        appState.steps[i].completed = false;
+      }
+      if (changed) {
+        updateUnlockedStatus();
+        if (appState.currentStep > stepIdx && !appState.steps[appState.currentStep].unlocked) {
+          for (let i = 0; i < appState.steps.length; i++) if (appState.steps[i].unlocked) { appState.currentStep = i; break; }
+        }
+        showToast("Данные изменены, статус завершённости сброшен для этого и следующих этапов", "warning");
+        renderSidebarAndProgress();
+        renderStepPanel();
+      }
+    }
+
+    function validateStep(step) {
+      const d = step.data;
+      if (step.id === 0) return d.productName?.trim() !== "";
+      if (step.id === 1) return Array.isArray(d.ingredients) && d.ingredients.length > 0 && d.ingredients.every(ing => ing.name?.trim() && ing.amount?.trim());
+      if (step.id === 2) return d.temp?.trim() !== "" && d.time?.trim() !== "";
+      if (step.id === 3) return d.taste === true && d.color === true && d.smell === true && d.texture === true;
+      if (step.id === 4) return d.cost?.trim() !== "" && d.price?.trim() !== "" && d.margin?.trim() !== "";
+      if (step.id === 5) return d.tu === true && d.label === true && d.techCard === true;
+      if (step.id === 6) return d.equipment === true && d.training === true && d.rawMaterial === true;
+      if (step.id === 7) return d.result === "успешно" && d.qualityConfirm === true && d.date?.trim() !== "" && d.quantity?.trim() !== "";
+      if (step.id === 8) return d.approved === true;
+      return false;
+    }
+
+    function completeCurrentStep() {
+      const step = appState.steps[appState.currentStep];
+      if (!step.unlocked) { showToast("Этот этап ещё не разблокирован", "warning"); return false; }
+      if (step.completed) { showToast("Этап уже завершён", "info"); return true; }
+      if (!validateStep(step)) { showToast("Заполните все обязательные поля перед завершением этапа", "danger"); return false; }
+      step.completed = true;
+      updateUnlockedStatus();
+      saveToLocalStorage();
+      renderSidebarAndProgress();
+      showToast(`✅ Этап "${step.title}" завершён!`, "success");
+      if (appState.currentStep + 1 < appState.steps.length && appState.steps[appState.currentStep+1].unlocked) {
+        appState.currentStep++;
+        renderStepPanel();
+        renderSidebarAndProgress();
+      } else {
+        updateCurrentStepStatusUI();
+      }
+      return true;
+    }
+
+    function updateStepData(stepId, newData) {
+      const step = appState.steps[stepId];
+      const wasCompleted = step.completed;
+      Object.assign(step.data, newData);
+      if (wasCompleted && !validateStep(step)) {
+        resetCompletionFromStep(stepId);
+      }
+      saveToLocalStorage();
+      renderSidebarAndProgress();
+      updateCurrentStepStatusUI();
+    }
+
+    function renderSidebarAndProgress() {
+      const total = appState.steps.length;
+      const completed = appState.steps.filter(s => s.completed).length;
+      const percent = Math.round((completed/total)*100);
+      document.getElementById("completedCount").innerText = `${completed}/${total}`;
+      document.getElementById("readinessText").innerText = `${percent}%`;
+      document.getElementById("progressPercent").innerText = `${percent}%`;
+      document.getElementById("progressFill").style.width = `${percent}%`;
+
+      const stepListDiv = document.getElementById("stepList");
+      stepListDiv.innerHTML = "";
+      appState.steps.forEach((step, idx) => {
+        const chip = document.createElement("div");
+        chip.className = `step-chip ${step.completed ? "done" : ""} ${!step.unlocked ? "locked" : ""} ${appState.currentStep === idx ? "active" : ""}`;
+        if (step.unlocked) chip.style.cursor = "pointer";
+        else chip.style.cursor = "not-allowed";
+        chip.innerHTML = `
+          <div class="num">${idx+1}</div>
+          <div><div class="chip-title">${escapeHtml(step.title)}</div><div class="chip-desc">${escapeHtml(step.desc)}</div></div>
+          <div class="badge ${step.completed ? "success" : "neutral"}">${step.completed ? "✓ выполнено" : (step.unlocked ? "доступен" : "заблокирован")}</div>
+        `;
+        if (step.unlocked) chip.addEventListener("click", () => { appState.currentStep = idx; renderStepPanel(); renderSidebarAndProgress(); });
+        stepListDiv.appendChild(chip);
+      });
+
+      const overviewDiv = document.getElementById("overviewGrid");
+      const currentStepObj = appState.steps[appState.currentStep];
+      overviewDiv.innerHTML = `
+        <div class="overview-card"><span>📊</span><strong>${percent}%</strong><p>общая готовность запуска</p></div>
+        <div class="overview-card"><span>🔧</span><strong>${completed}/${total}</strong><p>выполненных этапов</p></div>
+        <div class="overview-card"><span>🎯</span><strong>${escapeHtml(currentStepObj.title)}</strong><p>текущий активный этап</p></div>
+        <div class="overview-card"><span>✅</span><strong>${currentStepObj.completed ? "завершён" : (validateStep(currentStepObj) ? "все поля валидны" : "требует заполнения")}</strong><p>статус этапа</p></div>
+      `;
+    }
+
+    function updateCurrentStepStatusUI() {
+      const step = appState.steps[appState.currentStep];
+      const pill = document.querySelector(".status-pill");
+      if (pill) {
+        const isCompleted = step.completed;
+        const isValid = validateStep(step);
+        let text = isCompleted ? "Завершён ✓" : (isValid ? "Готов к завершению" : "Необходимо заполнить");
+        let cls = isCompleted ? "badge success" : (isValid ? "badge warning" : "badge neutral");
+        pill.className = `status-pill ${cls}`;
+        pill.innerText = text;
+      }
+      const completeBtn = document.getElementById("completeStepBtn");
+      if (completeBtn) completeBtn.disabled = step.completed;
+    }
+
+    function generateReport() {
+      const steps = appState.steps;
+      const total = steps.length;
+      const completed = steps.filter(s => s.completed).length;
+      const percent = Math.round((completed/total)*100);
+      const now = new Date().toLocaleString('ru-RU');
+
+      let html = `<div style="font-family: Arial, sans-serif; max-width: 1000px; margin: 0 auto; padding: 20px;">
+        <h1 style="color: #e76f51;">📋 Отчёт по запуску новой продукции</h1>
+        <p><strong>Дата формирования:</strong> ${now}</p>
+        <p><strong>Общая готовность:</strong> ${percent}% (${completed}/${total} этапов)</p>
+        <hr>`;
+
+      steps.forEach(step => {
+        html += `<h3 style="margin-top: 20px;">${step.title} ${step.completed ? '✅' : '❌'}</h3>`;
+        html += `<p><em>${step.desc}</em></p>`;
+        if (step.id === 0) {
+          html += `<ul><li>Название продукта: ${escapeHtml(step.data.productName) || '—'}</li>
+          <li>Категория: ${escapeHtml(step.data.category)}</li>
+          <li>Вес/объем: ${escapeHtml(step.data.weight) || '—'}</li>
+          <li>Срок годности: ${escapeHtml(step.data.shelfLife) || '—'}</li></ul>`;
+        } else if (step.id === 1) {
+          html += `<ul>${step.data.ingredients.map(ing => `<li>${escapeHtml(ing.name)} — ${escapeHtml(ing.amount)}</li>`).join('') || '<li>Ингредиенты не указаны</li>'}</ul>`;
+        } else if (step.id === 2) {
+          html += `<ul><li>Температура: ${escapeHtml(step.data.temp) || '—'}</li><li>Время: ${escapeHtml(step.data.time) || '—'}</li><li>Влажность: ${escapeHtml(step.data.humidity) || '—'}</li></ul>`;
+        } else if (step.id === 3) {
+          html += `<ul><li>Вкус: ${step.data.taste ? '✅' : '❌'}</li><li>Цвет: ${step.data.color ? '✅' : '❌'}</li><li>Запах: ${step.data.smell ? '✅' : '❌'}</li><li>Текстура: ${step.data.texture ? '✅' : '❌'}</li></ul>`;
+        } else if (step.id === 4) {
+          html += `<ul><li>Себестоимость: ${escapeHtml(step.data.cost) || '—'} ₽</li><li>Плановая цена: ${escapeHtml(step.data.price) || '—'} ₽</li><li>Маржинальность: ${escapeHtml(step.data.margin) || '—'}%</li></ul>`;
+        } else if (step.id === 5) {
+          html += `<ul><li>ТУ/СТО: ${step.data.tu ? '✅' : '❌'}</li><li>Этикетка: ${step.data.label ? '✅' : '❌'}</li><li>Техкарта: ${step.data.techCard ? '✅' : '❌'}</li></ul>`;
+        } else if (step.id === 6) {
+          html += `<ul><li>Оборудование: ${step.data.equipment ? '✅' : '❌'}</li><li>Обучение: ${step.data.training ? '✅' : '❌'}</li><li>Сырьё: ${step.data.rawMaterial ? '✅' : '❌'}</li></ul>`;
+        } else if (step.id === 7) {
+          html += `<ul><li>Дата пилотной партии: ${escapeHtml(step.data.date) || '—'}</li><li>Объём: ${escapeHtml(step.data.quantity) || '—'}</li><li>Результат: ${escapeHtml(step.data.result) || '—'}</li><li>Подтверждение качества: ${step.data.qualityConfirm ? '✅' : '❌'}</li></ul>`;
+        } else if (step.id === 8) {
+          html += `<ul><li>Подтверждение руководителя: ${step.data.approved ? '✅' : '❌'}</li><li>Дата старта продаж: ${escapeHtml(step.data.launchDate) || '—'}</li><li>Комментарий: ${escapeHtml(step.data.comments) || '—'}</li></ul>`;
+        }
+      });
+
+      const techName = steps[8].data.techName?.trim() || '___________________';
+      const testGroup1 = steps[8].data.testGroup1?.trim() || '___________________';
+      const testGroup2 = steps[8].data.testGroup2?.trim() || '___________________';
+      const testGroup3 = steps[8].data.testGroup3?.trim() || '___________________';
+      const managerName = steps[8].data.managerName?.trim() || '___________________';
+
+      html += `<hr><h3>Подписи ответственных лиц</h3>
+      <table style="width:100%; border-collapse: collapse; margin-top: 20px;">
+        <tr><td style="padding: 8px; border-bottom: 1px solid #ccc;"><strong>Технолог:</strong></td><td style="padding: 8px; border-bottom: 1px solid #ccc;">${escapeHtml(techName)}</td></tr>
+        <tr><td style="padding: 8px; border-bottom: 1px solid #ccc;"><strong>Тест-группа (1):</strong></td><td style="padding: 8px; border-bottom: 1px solid #ccc;">${escapeHtml(testGroup1)}</td></tr>
+        <tr><td style="padding: 8px; border-bottom: 1px solid #ccc;"><strong>Тест-группа (2):</strong></td><td style="padding: 8px; border-bottom: 1px solid #ccc;">${escapeHtml(testGroup2)}</td></tr>
+        <tr><td style="padding: 8px; border-bottom: 1px solid #ccc;"><strong>Тест-группа (3):</strong></td><td style="padding: 8px; border-bottom: 1px solid #ccc;">${escapeHtml(testGroup3)}</td></tr>
+        <tr><td style="padding: 8px;"><strong>Управляющий:</strong></td><td style="padding: 8px;">${escapeHtml(managerName)}</td></tr>
+       </table>
+      <p style="margin-top: 20px; font-size: 12px; color: #7a645a;">Документ сформирован автоматически в системе «С пылу с жару».</p>
+      </div>`;
+      return html;
+    }
+
+    function copyReportToClipboard() {
+      const reportHtml = generateReport();
+      const blob = new Blob([reportHtml], {type: 'text/html'});
+      const item = new ClipboardItem({ 'text/html': blob });
+      navigator.clipboard.write([item]).then(() => {
+        showToast("Отчёт скопирован в буфер обмена (HTML)", "success");
+      }).catch(() => {
+        showToast("Не удалось скопировать отчёт", "danger");
+      });
+    }
+
+    function sendReportByEmail() {
+      const reportHtml = generateReport();
+      const subject = encodeURIComponent("Отчёт по запуску новой продукции");
+      const body = encodeURIComponent(reportHtml);
+      const mailtoLink = `mailto:pirogi44@mail.ru?subject=${subject}&body=${body}`;
+      window.location.href = mailtoLink;
+      showToast("Открывается почтовый клиент...", "info");
+    }
+
+    function renderStepPanel() {
+      const step = appState.steps[appState.currentStep];
+      const container = document.getElementById("workflowContainer");
+      if (!container) return;
+
+      let fieldsHtml = "";
+      if (step.id === 0) {
+        fieldsHtml = `<div class="grid"><div class="field-card full"><label>🍽 Название продукта *</label><input type="text" id="pName" value="${escapeHtml(step.data.productName)}" placeholder="например, Булка с корицей"></div>
+        <div class="field-card"><label>📂 Категория</label><select id="pCat"><option value="выпечка" ${step.data.category==="выпечка"?"selected":""}>Выпечка</option><option value="кондитерские" ${step.data.category==="кондитерские"?"selected":""}>Кондитерские</option></select></div>
+        <div class="field-card"><label>⚖️ Вес/объем</label><input type="text" id="pWeight" value="${escapeHtml(step.data.weight)}" placeholder="100г"></div>
+        <div class="field-card"><label>📅 Срок годности (дней)</label><input type="text" id="pShelf" value="${escapeHtml(step.data.shelfLife)}" placeholder="5 сут"></div></div>`;
+      } else if (step.id === 1) {
+        fieldsHtml = `<div class="field-card full"><label>🧾 Список ингредиентов * (минимум 1)</label><div class="ingredient-list" id="ingredientList"></div><button type="button" class="ghost-btn" id="addIngredientBtn" style="margin-top:12px;">+ Добавить ингредиент</button></div>`;
+      } else if (step.id === 2) {
+        fieldsHtml = `<div class="grid"><div class="field-card"><label>🔥 Температура *</label><input id="tempVal" value="${escapeHtml(step.data.temp)}" placeholder="180°C"></div>
+        <div class="field-card"><label>⏱ Время *</label><input id="timeVal" value="${escapeHtml(step.data.time)}" placeholder="15 мин"></div>
+        <div class="field-card"><label>💧 Влажность</label><input id="humVal" value="${escapeHtml(step.data.humidity)}" placeholder="65%"></div></div>`;
+      } else if (step.id === 3) {
+        fieldsHtml = `<div class="field-card full">
+          <label>✅ Органолептические показатели * (все должны быть подтверждены)</label>
+          <div class="checkbox-row">
+            ${makeCheckbox("Вкус соответствует", "tasteCheck", step.data.taste)}
+            ${makeCheckbox("Цвет соответствует", "colorCheck", step.data.color)}
+            ${makeCheckbox("Запах в норме", "smellCheck", step.data.smell)}
+            ${makeCheckbox("Текстура правильная", "textureCheck", step.data.texture)}
+          </div>
+          <div class="hint">* Для завершения этапа необходимо подтвердить все параметры</div>
+        </div>`;
+      } else if (step.id === 4) {
+        fieldsHtml = `<div class="grid"><div class="field-card"><label>💰 Сырьевая себестоимость (₽) *</label><input id="costVal" value="${escapeHtml(step.data.cost)}" placeholder="150.00"></div>
+        <div class="field-card"><label>🏷 Плановая цена (₽) *</label><input id="priceVal" value="${escapeHtml(step.data.price)}" placeholder="320.00"></div>
+        <div class="field-card"><label>📈 Маржинальность (%) *</label><input id="marginVal" value="${escapeHtml(step.data.margin)}" placeholder="35"></div></div>`;
+      } else if (step.id === 5) {
+        fieldsHtml = `<div class="field-card full">
+          <label>📄 Документация *</label>
+          <div class="checkbox-row">
+            ${makeCheckbox("ТУ/СТО утверждён", "tuCheck", step.data.tu)}
+            ${makeCheckbox("Макет этикетки", "labelCheck", step.data.label)}
+            ${makeCheckbox("Технологическая карта", "techCardCheck", step.data.techCard)}
+          </div>
+          <div class="hint">* Все документы обязательны</div>
+        </div>`;
+      } else if (step.id === 6) {
+        fieldsHtml = `<div class="field-card full">
+          <label>🏭 Производственная готовность *</label>
+          <div class="checkbox-row">
+            ${makeCheckbox("Оборудование готово", "eqCheck", step.data.equipment)}
+            ${makeCheckbox("Персонал обучен", "trainCheck", step.data.training)}
+            ${makeCheckbox("Сырьё в наличии", "rawCheck", step.data.rawMaterial)}
+          </div>
+          <div class="hint">* Полная готовность</div>
+        </div>`;
+      } else if (step.id === 7) {
+        fieldsHtml = `<div class="grid"><div class="field-card"><label>📅 Дата запуска пилотной партии *</label><input id="pilotDate" value="${escapeHtml(step.data.date)}" placeholder="2025-04-10"></div>
+        <div class="field-card"><label>📦 Объём (кг/шт) *</label><input id="pilotQty" value="${escapeHtml(step.data.quantity)}" placeholder="50"></div>
+        <div class="field-card"><label>🔬 Результат *</label><select id="pilotResult"><option value="">--выберите--</option><option value="успешно" ${step.data.result==="успешно"?"selected":""}>Успешно</option><option value="не успешно" ${step.data.result==="не успешно"?"selected":""}>Не успешно</option></select></div>
+        <div class="field-card">${makeCheckboxInline("Подтверждение качества", "qualityConfirm", step.data.qualityConfirm)}</div></div>`;
+      } else if (step.id === 8) {
+        fieldsHtml = `
+          <div class="grid">
+            <div class="field-card full">${makeCheckboxInline("✅ Подтверждение руководителя", "approveCheck", step.data.approved)}</div>
+            <div class="field-card"><label>📅 Дата старта продаж</label><input id="launchDate" value="${escapeHtml(step.data.launchDate)}" placeholder="2025-05-01"></div>
+            <div class="field-card full"><label>📝 Комментарий</label><textarea id="comments">${escapeHtml(step.data.comments)}</textarea></div>
+          </div>
+          <div class="signature-block">
+            <h4>✍️ Подписи ответственных лиц</h4>
+            <div class="signature-row"><label>Технолог (ФИО):</label><input id="techName" value="${escapeHtml(step.data.techName)}" placeholder="Иванов И.И."></div>
+            <div class="signature-row"><label>Тест-группа (1):</label><input id="testGroup1" value="${escapeHtml(step.data.testGroup1)}" placeholder="Петрова А.А."></div>
+            <div class="signature-row"><label>Тест-группа (2):</label><input id="testGroup2" value="${escapeHtml(step.data.testGroup2)}" placeholder="Сидоров Б.Б."></div>
+            <div class="signature-row"><label>Тест-группа (3):</label><input id="testGroup3" value="${escapeHtml(step.data.testGroup3)}" placeholder="Кузнецов В.В."></div>
+            <div class="signature-row"><label>Управляющий:</label><input id="managerName" value="${escapeHtml(step.data.managerName)}" placeholder="Смирнова Е.В."></div>
+          </div>
+          <div class="report-actions">
+            <button class="primary-btn report-btn" id="generateReportBtn">📄 Сформировать отчёт</button>
+            <button class="primary-btn email-btn" id="sendEmailBtn">📧 Отправить на email (pirogi44@mail.ru)</button>
+            <button class="ghost-btn" id="copyReportBtn">📋 Копировать отчёт</button>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="step-panel active">
+          <div class="panel-head"><div><h2>${escapeHtml(step.title)}</h2><p>${escapeHtml(step.desc)}</p></div><div class="status-pill ${step.completed ? "badge success" : (validateStep(step) ? "badge warning" : "badge neutral")}">${step.completed ? "Завершён ✓" : (validateStep(step) ? "Готов к завершению" : "Необходимо заполнить")}</div></div>
+          <div class="fields-area">${fieldsHtml}</div>
+          <div class="actions"><button class="ghost-btn" id="prevStepBtn" ${appState.currentStep===0 ? "disabled" : ""}>← Предыдущий этап</button><div class="right"><button class="primary-btn" id="completeStepBtn" ${step.completed ? "disabled" : ""}>✔ Завершить этап</button><button class="ghost-btn" id="nextStepBtn" ${appState.currentStep===appState.steps.length-1 ? "disabled" : ""}>Следующий этап →</button></div></div>
+        </div>
+      `;
+      attachStepEvents(step.id);
+    }
+
+    function makeCheckbox(label, id, checked) {
+      return `<label class="checkbox-item ${checked ? 'checked' : ''}">
+        <input type="checkbox" id="${id}" ${checked ? 'checked' : ''}>
+        <span>${label}</span>
+      </label>`;
+    }
+
+    function makeCheckboxInline(label, id, checked) {
+      return `<label class="checkbox-item ${checked ? 'checked' : ''}" style="display:inline-flex; margin-top:8px;">
+        <input type="checkbox" id="${id}" ${checked ? 'checked' : ''}>
+        <span>${label}</span>
+      </label>`;
+    }
+
+    function attachStepEvents(stepId) {
+      if (stepId === 0) {
+        attachInput("pName", val => updateStepData(stepId, { productName: val }));
+        attachSelect("pCat", val => updateStepData(stepId, { category: val }));
+        attachInput("pWeight", val => updateStepData(stepId, { weight: val }));
+        attachInput("pShelf", val => updateStepData(stepId, { shelfLife: val }));
+      } else if (stepId === 1) {
+        renderIngredientList(appState.steps[stepId].data.ingredients, stepId);
+        document.getElementById("addIngredientBtn")?.addEventListener("click", () => {
+          const newList = [...appState.steps[stepId].data.ingredients, { name:"", amount:"" }];
+          updateStepData(stepId, { ingredients: newList });
+          renderIngredientList(newList, stepId);
+        });
+      } else if (stepId === 2) {
+        attachInput("tempVal", val => updateStepData(stepId, { temp: val }));
+        attachInput("timeVal", val => updateStepData(stepId, { time: val }));
+        attachInput("humVal", val => updateStepData(stepId, { humidity: val }));
+      } else if (stepId === 3) {
+        attachCheckbox("tasteCheck", val => updateStepData(stepId, { taste: val }));
+        attachCheckbox("colorCheck", val => updateStepData(stepId, { color: val }));
+        attachCheckbox("smellCheck", val => updateStepData(stepId, { smell: val }));
+        attachCheckbox("textureCheck", val => updateStepData(stepId, { texture: val }));
+      } else if (stepId === 4) {
+        attachInput("costVal", val => updateStepData(stepId, { cost: val }));
+        attachInput("priceVal", val => updateStepData(stepId, { price: val }));
+        attachInput("marginVal", val => updateStepData(stepId, { margin: val }));
+      } else if (stepId === 5) {
+        attachCheckbox("tuCheck", val => updateStepData(stepId, { tu: val }));
+        attachCheckbox("labelCheck", val => updateStepData(stepId, { label: val }));
+        attachCheckbox("techCardCheck", val => updateStepData(stepId, { techCard: val }));
+      } else if (stepId === 6) {
+        attachCheckbox("eqCheck", val => updateStepData(stepId, { equipment: val }));
+        attachCheckbox("trainCheck", val => updateStepData(stepId, { training: val }));
+        attachCheckbox("rawCheck", val => updateStepData(stepId, { rawMaterial: val }));
+      } else if (stepId === 7) {
+        attachInput("pilotDate", val => updateStepData(stepId, { date: val }));
+        attachInput("pilotQty", val => updateStepData(stepId, { quantity: val }));
+        attachSelect("pilotResult", val => updateStepData(stepId, { result: val }));
+        attachCheckbox("qualityConfirm", val => updateStepData(stepId, { qualityConfirm: val }));
+      } else if (stepId === 8) {
+        attachCheckbox("approveCheck", val => updateStepData(stepId, { approved: val }));
+        attachInput("launchDate", val => updateStepData(stepId, { launchDate: val }));
+        attachTextarea("comments", val => updateStepData(stepId, { comments: val }));
+        attachInput("techName", val => updateStepData(stepId, { techName: val }));
+        attachInput("testGroup1", val => updateStepData(stepId, { testGroup1: val }));
+        attachInput("testGroup2", val => updateStepData(stepId, { testGroup2: val }));
+        attachInput("testGroup3", val => updateStepData(stepId, { testGroup3: val }));
+        attachInput("managerName", val => updateStepData(stepId, { managerName: val }));
+
+        document.getElementById("generateReportBtn")?.addEventListener("click", () => {
+          const reportHtml = generateReport();
+          const win = window.open();
+          win.document.write(reportHtml);
+          win.document.close();
+          showToast("Отчёт открыт в новой вкладке", "success");
+        });
+        document.getElementById("sendEmailBtn")?.addEventListener("click", sendReportByEmail);
+        document.getElementById("copyReportBtn")?.addEventListener("click", copyReportToClipboard);
+      }
+
+      document.getElementById("completeStepBtn")?.addEventListener("click", completeCurrentStep);
+      document.getElementById("prevStepBtn")?.addEventListener("click", () => { if(appState.currentStep>0){ appState.currentStep--; renderStepPanel(); renderSidebarAndProgress(); }});
+      document.getElementById("nextStepBtn")?.addEventListener("click", () => { if(appState.currentStep<appState.steps.length-1){ appState.currentStep++; renderStepPanel(); renderSidebarAndProgress(); }});
+    }
+
+    function renderIngredientList(ingredients, stepId) {
+      const container = document.getElementById("ingredientList");
+      if(!container) return;
+      container.innerHTML = "";
+      if (ingredients.length === 0) {
+        container.innerHTML = '<div class="hint" style="text-align:center;">Нет ингредиентов. Нажмите "+ Добавить ингредиент"</div>';
+        return;
+      }
+      ingredients.forEach((ing, idx) => {
+        const div = document.createElement("div");
+        div.className = "ingredient-item";
+        div.innerHTML = `
+          <input type="text" class="ingredient-name" placeholder="Название" value="${escapeHtml(ing.name)}" data-idx="${idx}" data-field="name">
+          <input type="text" class="ingredient-amount" placeholder="Количество" value="${escapeHtml(ing.amount)}" data-idx="${idx}" data-field="amount">
+          <button class="delete-ingredient" data-idx="${idx}">🗑 Удалить</button>
+        `;
+        container.appendChild(div);
+      });
+
+      // Привязываем события к полям ввода
+      document.querySelectorAll('.ingredient-name').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const idx = parseInt(e.target.dataset.idx);
+          const newList = [...ingredients];
+          newList[idx].name = e.target.value;
+          updateStepData(stepId, { ingredients: newList });
+          // Не вызываем renderIngredientList, чтобы не терять фокус, но нужно обновить список в state
+          // Однако updateStepData уже вызывает renderSidebarAndProgress, но не перерисовывает список.
+          // Чтобы изменения отображались в других местах (например, валидация), достаточно.
+          // Но для синхронизации значения в поле, если оно было изменено извне, можно обновить только этот input.
+          // Однако здесь мы сами обрабатываем ввод, так что всё ок.
+        });
+      });
+      document.querySelectorAll('.ingredient-amount').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const idx = parseInt(e.target.dataset.idx);
+          const newList = [...ingredients];
+          newList[idx].amount = e.target.value;
+          updateStepData(stepId, { ingredients: newList });
+        });
+      });
+      document.querySelectorAll('.delete-ingredient').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.idx);
+          const newList = [...ingredients];
+          newList.splice(idx, 1);
+          updateStepData(stepId, { ingredients: newList });
+          renderIngredientList(newList, stepId); // обновляем список после удаления
+        });
+      });
+    }
+
+    function attachInput(id, callback) { const el = document.getElementById(id); if(el) el.addEventListener("input", (e) => callback(e.target.value)); }
+    function attachSelect(id, callback) { const el = document.getElementById(id); if(el) el.addEventListener("change", (e) => callback(e.target.value)); }
+    function attachTextarea(id, callback) { const el = document.getElementById(id); if(el) el.addEventListener("input", (e) => callback(e.target.value)); }
+    function attachCheckbox(id, callback) {
+      const el = document.getElementById(id);
+      if(el) {
+        const update = () => {
+          const val = el.checked;
+          callback(val);
+          const label = el.closest('.checkbox-item');
+          if(label) label.classList.toggle('checked', val);
+        };
+        el.addEventListener('change', update);
+        update();
+      }
+    }
+
+    function escapeHtml(str) { if(!str) return ""; return String(str).replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    function exportData() {
+      const dataStr = JSON.stringify({ steps: appState.steps, exportTime: new Date().toISOString() }, null, 2);
+      const blob = new Blob([dataStr], {type: "application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "checklist_export.json"; a.click(); URL.revokeObjectURL(url);
+      showToast("Данные экспортированы", "success");
+    }
+
+    function resetAll() {
+      if(confirm("Сбросить весь прогресс? Все несохранённые данные будут потеряны.")) {
+        appState.steps = JSON.parse(JSON.stringify(stepsData));
+        appState.currentStep = 0;
+        updateUnlockedStatus();
+        saveToLocalStorage();
+        renderSidebarAndProgress();
+        renderStepPanel();
+        showToast("Прогресс сброшен", "info");
+      }
+    }
+
+    loadFromLocalStorage();
+    updateUnlockedStatus();
+    renderSidebarAndProgress();
+    renderStepPanel();
+    document.getElementById("exportBtn")?.addEventListener("click", exportData);
+    document.getElementById("resetBtn")?.addEventListener("click", resetAll);
+  })();
+</script>
+</body>
+</html>
